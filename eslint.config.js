@@ -1,0 +1,99 @@
+import js from '@eslint/js';
+import prettier from 'eslint-config-prettier';
+import reactHooks from 'eslint-plugin-react-hooks';
+import globals from 'globals';
+import tseslint from 'typescript-eslint';
+
+/**
+ * Layer boundaries (see CLAUDE.md). Dependency arrows only point inward:
+ *   ui -> application -> domain <- infrastructure (via application ports)
+ * A boundary that is only a convention is not a boundary, so these are errors.
+ */
+const forbid = (message, patterns) => ({
+  'no-restricted-imports': ['error', { patterns: patterns.map((p) => ({ ...p, message })) }],
+});
+
+// Matches any bare/package specifier (react, dexie, @scope/x, node:fs); relative paths pass.
+const anyPackage = { regex: '^[^./]' };
+const layer = (name) => ({ group: [`**/${name}`, `**/${name}/**`] });
+
+const boundaries = [
+  {
+    files: ['src/domain/**/*.{ts,tsx}'],
+    rules: forbid('domain/ is pure TypeScript: it imports only other domain files.', [
+      anyPackage,
+      layer('application'),
+      layer('infrastructure'),
+      layer('ui'),
+      layer('app'),
+    ]),
+  },
+  {
+    files: ['src/application/**/*.{ts,tsx}'],
+    rules: forbid('application/ may import domain only. Depend on ports, not adapters.', [
+      { regex: '^(react|react-dom|dexie)(/|$)' },
+      layer('infrastructure'),
+      layer('ui'),
+      layer('app'),
+    ]),
+  },
+  {
+    files: ['src/infrastructure/**/*.{ts,tsx}'],
+    rules: forbid('infrastructure/ implements ports; it must not reach into ui or app.', [
+      layer('ui'),
+      layer('app'),
+    ]),
+  },
+  {
+    files: ['src/ui/**/*.{ts,tsx}'],
+    rules: forbid('ui/ goes through use cases (via hooks), never storage or adapters.', [
+      { regex: '^dexie(/|$)' },
+      layer('infrastructure'),
+    ]),
+  },
+];
+
+// Tests may use the test runner in any layer, but the layer rules above still apply.
+const testOverrides = [
+  {
+    files: ['src/domain/**/__tests__/**', 'src/domain/**/*.test.ts'],
+    rules: forbid('Domain tests may import vitest and domain files only.', [
+      { regex: '^(?!vitest$)[^./]' },
+      layer('application'),
+      layer('infrastructure'),
+      layer('ui'),
+      layer('app'),
+    ]),
+  },
+  {
+    files: ['**/__tests__/**', '**/*.test.{ts,tsx}'],
+    rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
+  },
+];
+
+export default tseslint.config(
+  { ignores: ['dist', 'coverage', 'node_modules', 'playwright-report', 'test-results'] },
+  js.configs.recommended,
+  ...tseslint.configs.strictTypeChecked,
+  {
+    languageOptions: {
+      globals: { ...globals.browser },
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
+    plugins: { 'react-hooks': reactHooks },
+    rules: {
+      ...reactHooks.configs.recommended.rules,
+      '@typescript-eslint/no-explicit-any': 'error',
+      '@typescript-eslint/no-non-null-assertion': 'error',
+      '@typescript-eslint/consistent-type-imports': 'error',
+    },
+    linterOptions: { reportUnusedDisableDirectives: 'error' },
+  },
+  ...boundaries,
+  ...testOverrides,
+  {
+    files: ['**/*.js'],
+    ...tseslint.configs.disableTypeChecked,
+  },
+  prettier,
+);
