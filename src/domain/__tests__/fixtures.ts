@@ -1,5 +1,8 @@
 import { scheduleNewCard } from '../schedule';
-import { DAY_MS } from '../time';
+import { DAY_MS, type ZoneOffset } from '../time';
+
+/** A zone with no offset, for specs where local time does not matter. */
+export const UTC: ZoneOffset = () => 0;
 import type { Card } from '../types';
 
 /** A frozen instant: Thursday 10 Dec 2026, 09:00 UTC. */

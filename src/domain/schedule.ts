@@ -2,7 +2,8 @@
  * The review ladder and grading rules. See docs/adr/0001-ladder-and-grading-rules.md.
  * All scheduling arithmetic in the app lives in this file.
  */
-import { DAY_MS, toIso, toMs } from './time';
+import { isDue } from './dueness';
+import { DAY_MS, toIso, toMs, type IsoInstant, type ZoneOffset } from './time';
 import type { Card, Grade, Review } from './types';
 
 export const LADDER_DAYS = [1, 3, 7, 14, 30] as const; // from the video
@@ -70,14 +71,14 @@ export function lastEventAt(card: Card): number {
 
 /**
  * Grades a card at `now`. Returns a new card with one review appended.
- * An early `got_it` (before the card is due) does not climb the ladder.
+ * A review is early if the card is not yet due in the user's local day (ADR 0006);
+ * an early `got_it` does not climb the ladder.
  */
-export function applyReview(card: Card, grade: Grade, now: Date): Card {
-  const at = now.getTime();
-  if (at < lastEventAt(card)) {
+export function applyReview(card: Card, grade: Grade, now: Date, zone: ZoneOffset): Card {
+  if (now.getTime() < lastEventAt(card)) {
     throw new RangeError('A review cannot predate the card’s latest event');
   }
-  const early = at < toMs(card.nextReviewAt);
+  const early = !isDue(card, now, zone);
   const stepAfter = early && grade === 'got_it' ? card.step : nextStep(card.step, grade);
   const review: Review = {
     at: toIso(now),
@@ -85,6 +86,7 @@ export function applyReview(card: Card, grade: Grade, now: Date): Card {
     stepBefore: card.step,
     stepAfter,
     dueAt: card.nextReviewAt,
+    early,
   };
   return {
     ...card,
@@ -97,4 +99,23 @@ export function applyReview(card: Card, grade: Grade, now: Date): Card {
 /** A card at the top of the ladder whose latest grade was `got_it`. It still returns every 30 days. */
 export function isKept(card: Card): boolean {
   return card.step === FINAL_STEP && card.history.at(-1)?.grade === 'got_it';
+}
+
+export interface GradeOutcome {
+  readonly step: number;
+  readonly nextReviewAt: IsoInstant;
+  readonly kept: boolean;
+}
+
+/** What each grade would do to the card right now, so the UI can say so without doing arithmetic. */
+export function previewGrades(
+  card: Card,
+  now: Date,
+  zone: ZoneOffset,
+): Record<Grade, GradeOutcome> {
+  const outcome = (grade: Grade): GradeOutcome => {
+    const graded = applyReview(card, grade, now, zone);
+    return { step: graded.step, nextReviewAt: graded.nextReviewAt, kept: isKept(graded) };
+  };
+  return { forgot: outcome('forgot'), hazy: outcome('hazy'), got_it: outcome('got_it') };
 }

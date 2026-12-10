@@ -1,36 +1,16 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeFakes } from '../../application/__tests__/fakes';
-import { makeCaptureSource } from '../../application/useCases/captureSource';
-import { makeGetDueQueue } from '../../application/useCases/getDueQueue';
-import { makeGetLibrary } from '../../application/useCases/getLibrary';
-import { makeGetRetentionSeries } from '../../application/useCases/getRetentionSeries';
-import { makeGradeCard } from '../../application/useCases/gradeCard';
-import { App } from '../App';
-import { UseCasesContext, type UseCases } from '../hooks/useCases';
+import { renderApp as renderAppWith, type Fakes } from './renderApp';
 
 const NOW = new Date('2026-12-10T09:00:00.000Z');
-let fakes: ReturnType<typeof makeFakes>;
+let fakes: Fakes;
 
 function renderApp(hash: string) {
-  window.location.hash = hash;
   fakes = makeFakes(NOW);
-  const useCases: UseCases = {
-    captureSource: makeCaptureSource(fakes),
-    gradeCard: makeGradeCard(fakes),
-    getDueQueue: makeGetDueQueue(fakes),
-    getLibrary: makeGetLibrary(fakes),
-    getRetentionSeries: makeGetRetentionSeries(fakes),
-  };
-  render(
-    <UseCasesContext value={useCases}>
-      <App />
-    </UseCasesContext>,
-  );
-  return userEvent.setup();
+  return renderAppWith(hash, fakes);
 }
 
 beforeEach(() => {

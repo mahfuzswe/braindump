@@ -39,9 +39,11 @@ export function describeWhen(instant: IsoInstant, now: Date): string {
   return shortDate.format(at);
 }
 
-/** "Due now" or "Returns tomorrow" etc. */
+/** "Due today" or "Returns tomorrow" etc. */
 export function describeReturn(card: Card, now: Date): string {
-  return isDue(card, now) ? 'Due now' : `Returns ${describeWhen(card.nextReviewAt, now)}`;
+  return isDue(card, now, browserZone)
+    ? 'Due today'
+    : `Returns ${describeWhen(card.nextReviewAt, now)}`;
 }
 
 export function plural(n: number, one: string, many = `${one}s`): string {

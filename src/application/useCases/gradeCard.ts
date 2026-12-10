@@ -14,7 +14,7 @@ export function makeGradeCard(deps: GradeCardDeps) {
   return async function gradeCard(cardId: string, grade: Grade): Promise<Card> {
     const card = await deps.cards.get(cardId);
     if (!card) throw new CardNotFoundError(cardId);
-    const graded = applyReview(card, grade, deps.clock.now());
+    const graded = applyReview(card, grade, deps.clock.now(), deps.clock.zoneOffset);
     await deps.cards.update(graded);
     return graded;
   };

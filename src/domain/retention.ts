@@ -19,8 +19,7 @@ export const STABILITY_GROWTH: Readonly<Record<Exclude<Grade, 'forgot'>, number>
 /** Stability after a review. Early reviews never grow it; `forgot` resets it. */
 export function stabilityAfter(stabilityDays: number, review: Review): number {
   if (review.grade === 'forgot') return INITIAL_STABILITY_DAYS;
-  const early = toMs(review.at) < toMs(review.dueAt);
-  return early ? stabilityDays : stabilityDays * STABILITY_GROWTH[review.grade];
+  return review.early ? stabilityDays : stabilityDays * STABILITY_GROWTH[review.grade];
 }
 
 /** R(t) = exp(-t / S). */

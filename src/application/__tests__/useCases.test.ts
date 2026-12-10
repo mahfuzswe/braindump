@@ -122,6 +122,28 @@ describe('getDueQueue', () => {
     expect(await dueQueue()).toEqual({ due: [], nextDueAt: null });
   });
 
+  it('includes each card’s source', async () => {
+    const { source } = await captureOk(draft('Make It Stick', 'q'));
+    f.clock.advanceDays(1);
+    expect((await dueQueue()).due[0]?.source).toEqual(source);
+  });
+
+  it('includes cards due later today, in the user’s zone', async () => {
+    await captureOk(draft('T', 'q')); // captured 09:00Z, due 09:00Z tomorrow
+    f.clock.set(new Date('2026-12-11T06:00:00.000Z')); // the next morning, three hours early
+    expect((await dueQueue()).due).toHaveLength(1);
+    f.clock.set(new Date('2026-12-10T23:30:00.000Z')); // the night before
+    expect((await dueQueue()).due).toHaveLength(0);
+  });
+
+  it('grades a card reviewed that morning as on time', async () => {
+    const { cards } = await captureOk(draft('T', 'q'));
+    f.clock.set(new Date('2026-12-11T06:00:00.000Z'));
+    const graded = await grade(cards[0]!.id, 'got_it');
+    expect(graded.step).toBe(1);
+    expect(graded.history[0]?.early).toBe(false);
+  });
+
   it('is empty straight after capture, and says when cards return', async () => {
     await captureOk(draft('T', 'q'));
     expect(await dueQueue()).toEqual({ due: [], nextDueAt: '2026-12-11T09:00:00.000Z' });
@@ -131,12 +153,12 @@ describe('getDueQueue', () => {
     const { cards } = await captureOk(draft('T', 'q1', 'q2'));
     f.clock.advanceDays(1);
     const queue = await dueQueue();
-    expect(queue.due.map((c) => c.id)).toEqual(cards.map((c) => c.id));
+    expect(queue.due.map((d) => d.card.id)).toEqual(cards.map((c) => c.id));
     expect(queue.nextDueAt).toBeNull();
 
     await grade(cards[0]!.id, 'got_it');
     const after = await dueQueue();
-    expect(after.due.map((c) => c.id)).toEqual([cards[1]!.id]);
+    expect(after.due.map((d) => d.card.id)).toEqual([cards[1]!.id]);
     expect(after.nextDueAt).toBe('2026-12-14T09:00:00.000Z');
   });
 
@@ -145,7 +167,7 @@ describe('getDueQueue', () => {
     f.clock.advanceDays(2);
     const newer = await captureOk(draft('New', 'new'));
     f.clock.advanceDays(5);
-    expect((await dueQueue()).due.map((c) => c.id)).toEqual([
+    expect((await dueQueue()).due.map((d) => d.card.id)).toEqual([
       older.cards[0]!.id,
       newer.cards[0]!.id,
     ]);

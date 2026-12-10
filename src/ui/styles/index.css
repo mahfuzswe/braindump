@@ -16,6 +16,27 @@
   --color-accent-ink: #faf8f4;
   --color-danger: #8a2a1c;
 
+  /* Grades: three restrained tints, not a traffic light. Text on them stays ink. */
+  --color-forgot: #b5705f;
+  --color-forgot-soft: #f4e8e3;
+  --color-hazy: #a8873f;
+  --color-hazy-soft: #f3ecdc;
+  --color-got: #6f8c63;
+  --color-got-soft: #e8eee3;
+
+  /* Motion carries meaning only: the reveal and the card advancing. 200ms, ease-out. */
+  --animate-reveal: reveal 200ms var(--ease-quiet) both;
+  @keyframes reveal {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
   --font-serif: 'Fraunces Variable', ui-serif, Georgia, serif;
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
 

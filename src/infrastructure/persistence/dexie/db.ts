@@ -1,5 +1,6 @@
 import { Dexie, type EntityTable } from 'dexie';
 import type { Card, Source } from '../../../domain/types';
+import { addEarlyFlagToReviews } from './migrations';
 
 export const DB_NAME = 'ebb';
 
@@ -23,5 +24,13 @@ export class EbbDatabase extends Dexie {
       sources: 'id, createdAt',
       cards: 'id, sourceId, nextReviewAt, createdAt',
     });
+
+    // v2 — reviews record `early` (ADR 0006). Indexes unchanged; rows backfilled.
+    this.version(2)
+      .stores({
+        sources: 'id, createdAt',
+        cards: 'id, sourceId, nextReviewAt, createdAt',
+      })
+      .upgrade((tx) => tx.table('cards').toCollection().modify(addEarlyFlagToReviews));
   }
 }

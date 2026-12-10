@@ -21,8 +21,10 @@ export interface Review {
   readonly grade: Grade;
   readonly stepBefore: number;
   readonly stepAfter: number;
-  /** When the card was due at the moment it was reviewed. `at < dueAt` means an early review. */
+  /** When the card was due at the moment it was reviewed. */
   readonly dueAt: IsoInstant;
+  /** Reviewed before the local day it was due (ADR 0006). Early reviews neither climb nor grow. */
+  readonly early: boolean;
 }
 
 /** The unit of review. Carries its own schedule. */

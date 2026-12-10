@@ -12,14 +12,20 @@ import {
 import { applyReview } from '../schedule';
 import { asIsoInstant, DAY_MS } from '../time';
 import type { Card, Review } from '../types';
-import { makeCard, plusDays, plusHours, T0 } from './fixtures';
+import { makeCard, plusDays, plusHours, T0, UTC } from './fixtures';
 
-const review = (grade: Review['grade'], at: string, dueAt: string): Review => ({
+const review = (
+  grade: Review['grade'],
+  at: string,
+  dueAt: string,
+  early = Date.parse(at) < Date.parse(dueAt),
+): Review => ({
   at: asIsoInstant(at),
   dueAt: asIsoInstant(dueAt),
   grade,
   stepBefore: 0,
   stepAfter: 0,
+  early,
 });
 
 /** Grades on time, returning the card and the retention it had just before each review. */
@@ -29,7 +35,7 @@ function climb(card: Card, times: number): { card: Card; atDue: number[] } {
   for (let i = 0; i < times; i++) {
     const due = new Date(c.nextReviewAt);
     atDue.push(cardRetentionAt(c, due) ?? Number.NaN);
-    c = applyReview(c, 'got_it', due);
+    c = applyReview(c, 'got_it', due, UTC);
   }
   return { card: c, atDue };
 }
@@ -69,6 +75,11 @@ describe('stability', () => {
     expect(stabilityAfter(2, review('got_it', '2026-12-10T12:00:00.000Z', due))).toBe(2);
     expect(stabilityAfter(2, review('hazy', '2026-12-10T12:00:00.000Z', due))).toBe(2);
   });
+  it('follows the early flag recorded at review time, not the raw timestamps', () => {
+    // Reviewed on the morning of its due day, before the exact due time: on time under ADR 0006.
+    const sameDay = review('got_it', '2026-12-11T07:00:00.000Z', due, false);
+    expect(stabilityAfter(2, sameDay)).toBe(5);
+  });
 });
 
 describe('a single card', () => {
@@ -83,12 +94,12 @@ describe('a single card', () => {
   });
 
   it('snaps back to 1 at each review', () => {
-    const graded = applyReview(makeCard(), 'got_it', plusDays(T0, 1));
+    const graded = applyReview(makeCard(), 'got_it', plusDays(T0, 1), UTC);
     expect(cardRetentionAt(graded, plusDays(T0, 1))).toBe(1);
   });
 
   it('ignores reviews that happen after the instant asked about', () => {
-    const graded = applyReview(makeCard(), 'got_it', plusDays(T0, 1));
+    const graded = applyReview(makeCard(), 'got_it', plusDays(T0, 1), UTC);
     expect(cardRetentionAt(graded, plusHours(T0, 12))).toBe(
       cardRetentionAt(makeCard(), plusHours(T0, 12)),
     );
@@ -109,7 +120,7 @@ describe('a single card', () => {
   it('falls back to the steep curve after a forgot', () => {
     const { card } = climb(makeCard(), 4);
     const due = new Date(card.nextReviewAt);
-    const forgot = applyReview(card, 'forgot', due);
+    const forgot = applyReview(card, 'forgot', due, UTC);
     expect(cardRetentionAt(forgot, plusDays(due, 1))).toBeCloseTo(Math.exp(-1));
   });
 });
@@ -157,7 +168,7 @@ describe('reviewEventsBetween', () => {
 
   it('lists reviews in the range, inclusive, in time order across cards', () => {
     const a = climb(makeCard(T0, { id: 'a' }), 2).card; // reviews at +1d, +4d
-    const b = applyReview(makeCard(plusHours(T0, 1), { id: 'b' }), 'hazy', plusDays(T0, 2)); // +2d
+    const b = applyReview(makeCard(plusHours(T0, 1), { id: 'b' }), 'hazy', plusDays(T0, 2), UTC); // +2d
     const events = reviewEventsBetween([a, b], plusDays(T0, 1), plusDays(T0, 3));
     expect(events.map((e) => [e.cardId, e.grade])).toEqual([
       ['a', 'got_it'],

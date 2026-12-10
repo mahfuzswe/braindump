@@ -44,3 +44,21 @@ export function localDayKey(instant: Date, offset: ZoneOffset): string {
   const local = new Date(instant.getTime() + offset(instant) * MINUTE_MS);
   return local.toISOString().slice(0, 10);
 }
+
+const mod = (a: number, b: number): number => ((a % b) + b) % b;
+
+/** The UTC instant at which the local day containing `instant` began. */
+export function startOfLocalDay(instant: Date, offset: ZoneOffset): Date {
+  const localMs = instant.getTime() + offset(instant) * MINUTE_MS;
+  const localMidnight = localMs - mod(localMs, DAY_MS);
+  // On a DST day the offset in force at midnight can differ from the one at `instant`.
+  const guess = new Date(localMidnight - offset(instant) * MINUTE_MS);
+  return new Date(localMidnight - offset(guess) * MINUTE_MS);
+}
+
+/** The UTC instant at which the next local day begins (local midnight tonight). */
+export function startOfNextLocalDay(instant: Date, offset: ZoneOffset): Date {
+  const start = startOfLocalDay(instant, offset);
+  // Local days are 23–25 hours long, so 36 hours on always lands inside the next one.
+  return startOfLocalDay(new Date(start.getTime() + 36 * 3_600_000), offset);
+}

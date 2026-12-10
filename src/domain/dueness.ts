@@ -1,17 +1,20 @@
 /**
  * Which cards are due, and how to group them by local day for display.
- * Dueness is a plain instant comparison; local time only affects grouping.
+ * A card is due once its due instant falls before the end of the user's local day
+ * (docs/adr/0006-due-by-end-of-local-day.md).
  */
-import { localDayKey, toDate, toMs, type ZoneOffset } from './time';
+import { localDayKey, startOfNextLocalDay, toDate, toMs, type ZoneOffset } from './time';
 import type { Card } from './types';
 
-export function isDue(card: Card, now: Date): boolean {
-  return toMs(card.nextReviewAt) <= now.getTime();
+/** Due today: its due instant is before local midnight tonight. */
+export function isDue(card: Card, now: Date, zone: ZoneOffset): boolean {
+  return toMs(card.nextReviewAt) < startOfNextLocalDay(now, zone).getTime();
 }
 
-/** Due cards, most overdue first; ties broken by id so the order is stable. */
-export function dueQueue(cards: readonly Card[], now: Date): Card[] {
-  return cards.filter((c) => isDue(c, now)).sort(byNextReviewThenId);
+/** Cards due today, most overdue first; ties broken by id so the order is stable. */
+export function dueQueue(cards: readonly Card[], now: Date, zone: ZoneOffset): Card[] {
+  const cutoff = startOfNextLocalDay(now, zone).getTime();
+  return cards.filter((c) => toMs(c.nextReviewAt) < cutoff).sort(byNextReviewThenId);
 }
 
 export interface DayGroup {
@@ -21,10 +24,10 @@ export interface DayGroup {
 }
 
 /** Cards grouped by the local calendar day of their next review, earliest day first. */
-export function groupByLocalDay(cards: readonly Card[], offset: ZoneOffset): DayGroup[] {
+export function groupByLocalDay(cards: readonly Card[], zone: ZoneOffset): DayGroup[] {
   const groups = new Map<string, Card[]>();
   for (const card of [...cards].sort(byNextReviewThenId)) {
-    const day = localDayKey(toDate(card.nextReviewAt), offset);
+    const day = localDayKey(toDate(card.nextReviewAt), zone);
     const group = groups.get(day);
     if (group) group.push(card);
     else groups.set(day, [card]);
