@@ -150,8 +150,8 @@ function HowEstimated() {
           2.5×, “Hazy” by 1.3×. “Forgot” starts it over. Early reviews change nothing.
         </p>
         <p>
-          The line is the average across all your cards. Ebb never tests you, so it cannot measure
-          what you remember; it can only estimate it from how you graded yourself.
+          The line is the average across all your cards. BrainDump never tests you, so it cannot
+          measure what you remember; it can only estimate it from how you graded yourself.
         </p>
       </div>
     </details>

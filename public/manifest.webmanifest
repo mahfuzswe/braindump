@@ -1,6 +1,6 @@
 {
-  "name": "Ebb — spaced recall",
-  "short_name": "Ebb",
+  "name": "BrainDump — spaced recall",
+  "short_name": "BrainDump",
   "description": "Capture what you learned in your own words, and recall it on a widening ladder.",
   "start_url": "./",
   "scope": "./",

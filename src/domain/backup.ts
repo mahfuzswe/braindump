@@ -6,6 +6,7 @@ import { FINAL_STEP } from './schedule';
 import { asIsoInstant, toIso, toMs, type IsoInstant } from './time';
 import type { Card, Grade, Review, Source, SourceKind } from './types';
 
+/** The file's marker. Still 'ebb', the app's first name, so older backups keep restoring (ADR 0009). */
 export const BACKUP_APP = 'ebb';
 export const BACKUP_FORMAT = 1;
 
@@ -139,9 +140,9 @@ function unique(ids: readonly string[], what: string): void {
 export function parseBackup(value: unknown, storedSourceIds: ReadonlySet<string>): ParseResult {
   try {
     const o = obj(value, 'The file');
-    if (o.app !== BACKUP_APP) throw new Invalid('This is not an Ebb backup.');
+    if (o.app !== BACKUP_APP) throw new Invalid('This is not an BrainDump backup.');
     if (o.format !== BACKUP_FORMAT) {
-      throw new Invalid('This backup was made by a newer version of Ebb.');
+      throw new Invalid('This backup was made by a newer version of BrainDump.');
     }
     const exportedAt = instant(o, 'exportedAt', 'The file');
     const sources = arr(o.sources, 'The sources').map(parseSource);

@@ -56,14 +56,16 @@ describe('parseBackup', () => {
     expect(parseBackup(file({ sources: [], cards: [] }), none).ok).toBe(true);
   });
 
-  it('refuses files that are not Ebb backups', () => {
+  it('refuses files that are not BrainDump backups', () => {
     expect(problem(null)).toBe('The file is not an object.');
     expect(problem([])).toBe('The file is not an object.');
-    expect(problem({ app: 'anki' })).toBe('This is not an Ebb backup.');
+    expect(problem({ app: 'anki' })).toBe('This is not an BrainDump backup.');
   });
 
   it('refuses a newer format rather than guessing at it', () => {
-    expect(problem(file({ format: 2 }))).toBe('This backup was made by a newer version of Ebb.');
+    expect(problem(file({ format: 2 }))).toBe(
+      'This backup was made by a newer version of BrainDump.',
+    );
   });
 
   it('refuses missing lists and malformed sources', () => {

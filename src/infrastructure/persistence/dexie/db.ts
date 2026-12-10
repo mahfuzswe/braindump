@@ -2,6 +2,7 @@ import { Dexie, type EntityTable } from 'dexie';
 import type { Card, Source } from '../../../domain/types';
 import { addEarlyFlagToReviews } from './migrations';
 
+/** Still 'ebb', the app's first name: renaming it would orphan every stored card (ADR 0009). */
 export const DB_NAME = 'ebb';
 
 /**

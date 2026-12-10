@@ -52,7 +52,7 @@ self.addEventListener('fetch', (event) => {
 export function serviceWorker(): Plugin {
   let config: ResolvedConfig;
   return {
-    name: 'ebb-service-worker',
+    name: 'braindump-service-worker',
     apply: 'build',
     enforce: 'post',
     configResolved(resolved) {
@@ -71,6 +71,7 @@ export function serviceWorker(): Plugin {
       const hash = createHash('sha256').update(files.join('\n'));
       const html = bundle['index.html'];
       if (html?.type === 'asset') hash.update(html.source);
+      // The 'ebb-' prefix predates the rename; it is what activate cleans up (ADR 0009).
       const cacheName = `ebb-${hash.digest('hex').slice(0, 12)}`;
 
       this.emitFile({ type: 'asset', fileName: 'sw.js', source: workerSource(cacheName, files) });

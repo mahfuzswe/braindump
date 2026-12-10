@@ -33,7 +33,7 @@ export function AppShell({
       <header className="border-b border-hairline">
         <div className="mx-auto flex max-w-3xl flex-wrap items-baseline gap-x-8 gap-y-3 px-6 py-5">
           <Link to="today" className="font-serif text-2xl font-medium tracking-tight">
-            Ebb
+            BrainDump
           </Link>
           <nav aria-label="Main" className="flex-1">
             <ul className="flex gap-5 text-sm">

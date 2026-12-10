@@ -5,7 +5,7 @@ holds the rules that outlive it. Read both.
 
 ## What this is
 
-**Ebb** — a local-first spaced-recall app. You capture what you learned in your own words; it asks
+**BrainDump** — a local-first spaced-recall app. You capture what you learned in your own words; it asks
 you again on a widening ladder (1 / 3 / 7 / 14 / 30 days); you grade yourself honestly; the
 forgetting curve flattens. One user, no server, no network at runtime.
 

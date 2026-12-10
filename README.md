@@ -1,8 +1,8 @@
-# Ebb
+# BrainDump
 
 A spaced-recall app for things you read and watch.
 
-You capture what you learned as a question and an answer, in your own words. Ebb asks you the
+You capture what you learned as a question and an answer, in your own words. BrainDump asks you the
 question again after 1 day, then 3, 7, 14 and 30. Each time, you try to recall the answer before
 revealing it, and grade yourself honestly: _Forgot_, _Hazy_ or _Got it_. Over a few weeks the
 forgetting curve flattens.
@@ -16,7 +16,7 @@ Most of what we read is gone within days. Rereading feels like learning, but rec
 not the same as recalling it. What works is retrieval at widening intervals: close the book, ask
 yourself what you remember, and come back just as you are starting to forget.
 
-Ebb is that loop and nothing else. Writing the answer yourself is the point, so it will never
+BrainDump is that loop and nothing else. Writing the answer yourself is the point, so it will never
 write cards for you.
 
 ## How it works
@@ -34,7 +34,7 @@ write cards for you.
   - Reviewing early is allowed, but doesn't count as progress.
 - **Curve.** An estimate of how much you would still recall across all your cards, from a simple
   model (`R = e^(−t/S)`, where each on-time review increases the stability `S`). It is labelled as
-  a model throughout, because it is one: Ebb never tests you, so it cannot measure your memory.
+  a model throughout, because it is one: BrainDump never tests you, so it cannot measure your memory.
   There is a one-sentence summary and a data table for anyone who can't see the chart.
 
 Keyboard: `Space` reveals, `1` `2` `3` grade, `Esc` leaves. The shortcuts are shown on screen.
@@ -130,6 +130,7 @@ Each decision with real trade-offs is recorded in [`docs/adr/`](docs/adr/):
 6. [Due by the end of the local day](docs/adr/0006-due-by-end-of-local-day.md)
 7. [JSON backup and merge import](docs/adr/0007-json-backup-and-merge-import.md)
 8. [A hand-written service worker](docs/adr/0008-hand-written-service-worker.md)
+9. [Rename to BrainDump; stored identifiers keep "ebb"](docs/adr/0009-rename-to-braindump.md)
 
 ## Deploying
 

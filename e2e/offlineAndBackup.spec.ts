@@ -69,7 +69,7 @@ test('a file that is not a backup is refused, and nothing changes', async ({ pag
     buffer: Buffer.from(JSON.stringify({ app: 'anki', cards: [] })),
   });
   await expect(page.getByRole('alert')).toHaveText(
-    'Nothing was imported. This is not an Ebb backup.',
+    'Nothing was imported. This is not an BrainDump backup.',
   );
   await expect(page.getByText('Nothing captured yet.')).toBeVisible();
 });

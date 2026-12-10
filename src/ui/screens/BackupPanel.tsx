@@ -32,7 +32,7 @@ export function BackupPanel({ onImported }: { onImported: () => void }) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `ebb-backup-${localDayKey(new Date(backup.exportedAt), browserZone)}.json`;
+      a.download = `braindump-backup-${localDayKey(new Date(backup.exportedAt), browserZone)}.json`;
       a.click();
       URL.revokeObjectURL(url);
       setMessage({

@@ -40,8 +40,8 @@ export function TodayScreen() {
         <div className="max-w-[62ch]">
           <p className="font-serif text-xl">Nothing to recall yet.</p>
           <p className="mt-2 text-ink-muted">
-            Ebb asks you what you learned, again and again, at widening intervals, until it sticks.
-            Start by capturing something you read or watched.
+            BrainDump asks you what you learned, again and again, at widening intervals, until it
+            sticks. Start by capturing something you read or watched.
           </p>
           <Link to="capture" className={`${buttonClasses.primary} mt-6`}>
             Capture something
