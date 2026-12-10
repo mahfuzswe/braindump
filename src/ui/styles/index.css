@@ -24,6 +24,17 @@
   --color-got: #6f8c63;
   --color-got-soft: #e8eee3;
 
+  /* The curve draws in once. Paths using it set pathLength="1" and stroke-dasharray="1". */
+  --animate-draw: draw 250ms var(--ease-quiet) both;
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
   /* Motion carries meaning only: the reveal and the card advancing. 200ms, ease-out. */
   --animate-reveal: reveal 200ms var(--ease-quiet) both;
   @keyframes reveal {

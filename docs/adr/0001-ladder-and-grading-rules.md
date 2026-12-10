@@ -4,7 +4,8 @@ Date: 2026-12-10
 
 ## Status
 
-Accepted
+Accepted. Amended by [0006](0006-due-by-end-of-local-day.md): dueness is by the end of the local
+day, and "early" means before the local day a card is due.
 
 ## Context
 

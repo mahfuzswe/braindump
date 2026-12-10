@@ -91,6 +91,50 @@ export function sampleInstants(from: Date, to: Date, count: number): Date[] {
   return Array.from({ length: count }, (_, i) => new Date(start + (span * i) / (count - 1)));
 }
 
+/**
+ * Evenly spaced instants, plus — for every event — the instant just before it and the event
+ * itself, so a snap back to 1.0 draws as a vertical edge instead of being smoothed away between
+ * samples. Sorted, de-duplicated, and clipped to [from, to].
+ */
+export function instantsWithEvents(
+  from: Date,
+  to: Date,
+  count: number,
+  events: readonly Date[],
+): Date[] {
+  const lo = from.getTime();
+  const hi = to.getTime();
+  const ms = new Set(sampleInstants(from, to, count).map((d) => d.getTime()));
+  for (const event of events) {
+    const t = event.getTime();
+    if (t - 1 >= lo && t - 1 <= hi) ms.add(t - 1);
+    if (t >= lo && t <= hi) ms.add(t);
+  }
+  return [...ms].sort((a, b) => a - b).map((t) => new Date(t));
+}
+
+/** The time for modelled retention to halve at a given stability: S × ln 2. */
+export function halfLifeDays(stabilityDays: number): number {
+  return stabilityDays * Math.LN2;
+}
+
+/**
+ * The median modelled half-life, in days, across cards that existed at `at` — the "typical card".
+ * Median, not mean, so a few long-kept cards cannot flatter the figure. Null with no cards.
+ */
+export function medianHalfLifeAt(cards: readonly Card[], at: Date): number | null {
+  const atMs = at.getTime();
+  const lives = cards
+    .map((card) => memoryStateAt(card, atMs))
+    .filter((s): s is MemoryState => s !== null)
+    .map((s) => halfLifeDays(s.stabilityDays))
+    .sort((a, b) => a - b);
+  if (lives.length === 0) return null;
+  const mid = Math.floor(lives.length / 2);
+  const upper = lives[mid] ?? 0;
+  return lives.length % 2 === 1 ? upper : ((lives[mid - 1] ?? 0) + upper) / 2;
+}
+
 export interface ReviewEvent {
   readonly at: IsoInstant;
   readonly cardId: string;

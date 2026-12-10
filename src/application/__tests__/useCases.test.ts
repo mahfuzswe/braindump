@@ -5,7 +5,11 @@ import { CardNotFoundError } from '../errors';
 import { makeCaptureSource } from '../useCases/captureSource';
 import { makeGetDueQueue } from '../useCases/getDueQueue';
 import { makeGetLibrary } from '../useCases/getLibrary';
-import { makeGetRetentionSeries } from '../useCases/getRetentionSeries';
+import {
+  makeGetRetentionSeries,
+  MAX_DAILY_ROWS,
+  MAX_SHARP_EVENTS,
+} from '../useCases/getRetentionSeries';
 import { makeGradeCard } from '../useCases/gradeCard';
 import { makeFakes } from './fakes';
 
@@ -212,38 +216,102 @@ describe('getLibrary', () => {
 });
 
 describe('getRetentionSeries', () => {
-  it('is empty for an empty library', async () => {
-    expect(await curve()).toEqual({ points: [], events: [] });
+  it('is empty, with no summary, for an empty library', async () => {
+    expect(await curve()).toEqual({
+      now: '2026-12-10T09:00:00.000Z',
+      points: [],
+      events: [],
+      captures: [],
+      daily: [],
+      summary: null,
+    });
   });
 
-  it('spans at least one day for a brand-new library', async () => {
-    await captureOk(draft('T', 'q'));
-    const { points } = await curve(3);
-    expect(points.map((p) => p.at)).toEqual([
-      '2026-12-10T09:00:00.000Z',
-      '2026-12-10T21:00:00.000Z',
-      '2026-12-11T09:00:00.000Z',
+  it('lists later captures once each, but not the first', async () => {
+    await captureOk(draft('First', 'q'));
+    f.clock.advanceDays(2);
+    await captureOk(draft('Second', 'a', 'b'));
+    f.clock.advanceDays(1);
+    await captureOk(draft('Third', 'c'));
+    expect((await curve()).captures).toEqual([
+      '2026-12-12T09:00:00.000Z',
+      '2026-12-13T09:00:00.000Z',
     ]);
-    expect(points[0]?.retention).toBe(1);
-    expect(points[2]?.retention).toBeCloseTo(Math.exp(-1));
   });
 
-  it('runs from the first capture until now, with review events marked', async () => {
+  it('runs from the first capture to a week past now (the projection)', async () => {
+    await captureOk(draft('T', 'q'));
+    f.clock.advanceDays(2);
+    const { points, now } = await curve(10);
+    expect(now).toBe('2026-12-12T09:00:00.000Z');
+    expect(points[0]).toMatchObject({ at: '2026-12-10T09:00:00.000Z', retention: 1 });
+    expect(points.at(-1)?.at).toBe('2026-12-19T09:00:00.000Z');
+  });
+
+  it('draws each review as a sharp snap, and marks it', async () => {
     const { cards } = await captureOk(draft('T', 'q'));
     f.clock.advanceDays(1);
     await grade(cards[0]!.id, 'got_it');
     f.clock.advanceDays(9);
-    const { points, events } = await curve(11);
-    expect(points[0]?.at).toBe('2026-12-10T09:00:00.000Z');
-    expect(points.at(-1)?.at).toBe('2026-12-20T09:00:00.000Z');
-    expect(points[1]?.retention).toBe(1); // the review at day 1 snapped it back
-    expect(events).toEqual([
-      { at: '2026-12-11T09:00:00.000Z', cardId: cards[0]!.id, grade: 'got_it' },
-    ]);
+    const { points, events } = await curve(10);
+
+    const reviewAt = '2026-12-11T09:00:00.000Z';
+    const i = points.findIndex((p) => p.at === reviewAt);
+    expect(points[i - 1]?.at).toBe('2026-12-11T08:59:59.999Z');
+    expect(points[i - 1]?.retention).toBeCloseTo(Math.exp(-1), 3);
+    expect(points[i]?.retention).toBe(1);
+    expect(events).toEqual([{ at: reviewAt, cardId: cards[0]!.id, grade: 'got_it' }]);
   });
 
-  it('uses 120 samples by default', async () => {
+  it('samples captures sharply too, until there are more than MAX_SHARP_EVENTS events', async () => {
+    await captureOk(draft('First', 'q'));
+    f.clock.set(new Date('2026-12-10T10:00:00.000Z'));
+    const cues = (n: number) => Array.from({ length: n }, (_, i) => `q${String(i)}`);
+
+    await captureOk(draft('Second', ...cues(MAX_SHARP_EVENTS - 1)));
+    // At the limit: the second capture adds "just before" and "at" to the 10 even samples.
+    expect((await curve(10)).points).toHaveLength(12);
+
+    await captureOk(draft('Third', 'one more'));
+    // Past the limit: even samples only.
+    expect((await curve(10)).points).toHaveLength(10);
+  });
+
+  it('summarises: retention now, and the typical card’s half-life growing with reviews', async () => {
+    const { cards } = await captureOk(draft('T', 'a', 'b', 'c'));
+    const fresh = await curve();
+    expect(fresh.summary).toMatchObject({
+      cardCount: 3,
+      reviewCount: 0,
+      retentionNow: 1,
+      halfLifeAtCaptureDays: Math.LN2,
+      halfLifeNowDays: Math.LN2,
+    });
+
+    f.clock.advanceDays(1);
+    for (const card of cards) await grade(card.id, 'got_it');
+    const after = await curve();
+    expect(after.summary?.reviewCount).toBe(3);
+    expect(after.summary?.halfLifeNowDays).toBeCloseTo(2.5 * Math.LN2);
+  });
+
+  it('gives one table row per local day, measured at its end, and one for today', async () => {
+    await captureOk(draft('T', 'q')); // Thu 10 Dec 09:00Z
+    f.clock.set(new Date('2026-12-12T15:00:00.000Z'));
+    const { daily } = await curve();
+    expect(daily.map((d) => [d.day, d.at])).toEqual([
+      ['2026-12-10', '2026-12-11T00:00:00.000Z'],
+      ['2026-12-11', '2026-12-12T00:00:00.000Z'],
+      ['2026-12-12', '2026-12-12T15:00:00.000Z'],
+    ]);
+    expect(daily[0]?.retention).toBeCloseTo(Math.exp(-15 / 24));
+  });
+
+  it('keeps only the most recent MAX_DAILY_ROWS days in the table', async () => {
     await captureOk(draft('T', 'q'));
-    expect((await curve()).points).toHaveLength(120);
+    f.clock.advanceDays(200);
+    const { daily } = await curve();
+    expect(daily).toHaveLength(MAX_DAILY_ROWS);
+    expect(daily.at(-1)?.at).toBe(f.clock.now().toISOString());
   });
 });

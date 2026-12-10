@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   cardRetentionAt,
+  halfLifeDays,
   INITIAL_STABILITY_DAYS,
+  instantsWithEvents,
+  medianHalfLifeAt,
   memoryStateAt,
   retention,
   retentionSeries,
@@ -158,6 +161,54 @@ describe('sampleInstants', () => {
   it('rejects fewer than two samples or an empty range', () => {
     expect(() => sampleInstants(T0, plusDays(T0, 1), 1)).toThrow(RangeError);
     expect(() => sampleInstants(T0, T0, 5)).toThrow(RangeError);
+  });
+});
+
+describe('instantsWithEvents', () => {
+  const ms = (ds: Date[]) => ds.map((d) => d.getTime() - T0.getTime());
+
+  it('adds the instant before and at each event to the even samples, sorted and unique', () => {
+    const out = instantsWithEvents(T0, plusDays(T0, 2), 3, [plusDays(T0, 0.5), plusDays(T0, 1)]);
+    const day = DAY_MS;
+    expect(ms(out)).toEqual([0, day / 2 - 1, day / 2, day - 1, day, 2 * day]);
+  });
+
+  it('drops events outside the range', () => {
+    const out = instantsWithEvents(T0, plusDays(T0, 1), 2, [plusDays(T0, -1), plusDays(T0, 5)]);
+    expect(out).toHaveLength(2);
+  });
+
+  it('draws a review as a sharp snap back to 1', () => {
+    const graded = applyReview(makeCard(), 'got_it', plusDays(T0, 1), UTC);
+    const series = retentionSeries(
+      [graded],
+      instantsWithEvents(T0, plusDays(T0, 2), 3, [plusDays(T0, 1)]),
+    );
+    const justBefore = series[1]?.retention ?? 0;
+    const at = series[2]?.retention ?? 0;
+    expect(justBefore).toBeCloseTo(Math.exp(-1), 3);
+    expect(at).toBe(1);
+  });
+});
+
+describe('half-life', () => {
+  it('is S × ln 2: a new card halves in about 17 hours', () => {
+    expect(halfLifeDays(1) * 24).toBeCloseTo(16.6, 1);
+  });
+
+  it('is null for an empty library', () => {
+    expect(medianHalfLifeAt([], T0)).toBeNull();
+  });
+
+  it('takes the median across cards that existed then, ignoring later ones', () => {
+    const fresh = makeCard(); // S = 1
+    const once = applyReview(makeCard(), 'got_it', plusDays(T0, 1), UTC); // S = 2.5
+    let twice = applyReview(makeCard(), 'got_it', plusDays(T0, 1), UTC);
+    twice = applyReview(twice, 'got_it', new Date(twice.nextReviewAt), UTC); // S = 6.25
+    const later = makeCard(plusDays(T0, 100));
+    const at = plusDays(T0, 10);
+    expect(medianHalfLifeAt([fresh, once, twice, later], at)).toBeCloseTo(2.5 * Math.LN2);
+    expect(medianHalfLifeAt([fresh, once], at)).toBeCloseTo(1.75 * Math.LN2);
   });
 });
 

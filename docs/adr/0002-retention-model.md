@@ -4,7 +4,8 @@ Date: 2026-12-10
 
 ## Status
 
-Accepted
+Accepted. Amended by [0006](0006-due-by-end-of-local-day.md): an early review is read from the
+review's recorded `early` flag, not from `at < dueAt`.
 
 ## Context
 
