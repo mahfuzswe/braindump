@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { makeFakes } from '../../application/__tests__/fakes';
+import { makeExportLibrary, makeImportLibrary } from '../../application/useCases/backup';
 import { makeCaptureSource } from '../../application/useCases/captureSource';
 import { makeGetDueQueue } from '../../application/useCases/getDueQueue';
 import { makeGetLibrary } from '../../application/useCases/getLibrary';
@@ -19,6 +20,8 @@ export function makeUseCases(fakes: Fakes): UseCases {
     getDueQueue: makeGetDueQueue(fakes),
     getLibrary: makeGetLibrary(fakes),
     getRetentionSeries: makeGetRetentionSeries(fakes),
+    exportLibrary: makeExportLibrary(fakes),
+    importLibrary: makeImportLibrary(fakes),
   };
 }
 

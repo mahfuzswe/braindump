@@ -288,10 +288,11 @@ function Progress({ done, total }: { done: number; total: number }) {
 function ShortcutHint({ revealed }: { revealed: boolean }) {
   return (
     <footer className="mt-16 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-hairline pt-4 text-sm text-ink-muted">
-      <span className={revealed ? 'opacity-50' : ''}>
+      {/* The keys that work now are in ink; the others stay readable (never faded below AA). */}
+      <span className={revealed ? '' : 'text-ink'}>
         <Kbd>Space</Kbd> reveal
       </span>
-      <span className={revealed ? '' : 'opacity-50'}>
+      <span className={revealed ? 'text-ink' : ''}>
         <Kbd>1</Kbd> <Kbd>2</Kbd> <Kbd>3</Kbd> grade
       </span>
       <span>
@@ -333,6 +334,17 @@ function SessionDone({ tally }: { tally: Tally }) {
 }
 
 function NothingDue() {
+  // Esc leaves review from every review state, this one included.
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') navigate('today');
+    };
+    window.addEventListener('keydown', listener);
+    return () => {
+      window.removeEventListener('keydown', listener);
+    };
+  }, []);
+
   return (
     <>
       <ScreenTitle>Review</ScreenTitle>

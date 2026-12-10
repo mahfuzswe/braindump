@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppShell } from './AppShell';
+import { ErrorBoundary } from './ErrorBoundary';
 import { NoticeContext, type Notice } from './hooks/notice';
 import { useRoute, type Route } from './router';
 import { CaptureScreen } from './screens/CaptureScreen';
@@ -35,7 +36,9 @@ export function App() {
   return (
     <NoticeContext value={setNotice}>
       <AppShell route={route} notice={notice?.route === route ? notice.text : null}>
-        <Screen />
+        <ErrorBoundary resetKey={route}>
+          <Screen />
+        </ErrorBoundary>
       </AppShell>
     </NoticeContext>
   );

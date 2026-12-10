@@ -63,18 +63,55 @@ export interface RetentionPoint {
   readonly cardCount: number;
 }
 
+/**
+ * A card's memory states as a list: one entry per event (capture, then each review), each
+ * holding the stability from that instant on. Parsed once, so a series does not re-read every
+ * timestamp at every sample.
+ */
+function timelineOf(card: Card): MemoryState[] {
+  const states: MemoryState[] = [
+    { sinceMs: toMs(card.createdAt), stabilityDays: INITIAL_STABILITY_DAYS },
+  ];
+  let stabilityDays = INITIAL_STABILITY_DAYS;
+  for (const review of card.history) {
+    stabilityDays = stabilityAfter(stabilityDays, review);
+    states.push({ sinceMs: toMs(review.at), stabilityDays });
+  }
+  return states;
+}
+
+/** The last state at or before `atMs` (states are chronological), or null before capture. */
+function stateAt(states: readonly MemoryState[], atMs: number): MemoryState | null {
+  let lo = 0;
+  let hi = states.length - 1;
+  let found: MemoryState | null = null;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    const state = states[mid];
+    if (state && state.sinceMs <= atMs) {
+      found = state;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  return found;
+}
+
 /** Mean estimated retention across all cards at each given instant. */
 export function retentionSeries(
   cards: readonly Card[],
   instants: readonly Date[],
 ): RetentionPoint[] {
+  const timelines = cards.map(timelineOf);
   return instants.map((instant) => {
+    const atMs = instant.getTime();
     let sum = 0;
     let cardCount = 0;
-    for (const card of cards) {
-      const r = cardRetentionAt(card, instant);
-      if (r !== null) {
-        sum += r;
+    for (const states of timelines) {
+      const state = stateAt(states, atMs);
+      if (state) {
+        sum += Math.exp(-(atMs - state.sinceMs) / (state.stabilityDays * DAY_MS));
         cardCount += 1;
       }
     }

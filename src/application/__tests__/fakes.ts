@@ -105,9 +105,11 @@ export class FrozenClock implements Clock {
 
 export class SequentialIds implements IdGenerator {
   private n = 0;
+  /** Change to give a second fake library ids that cannot collide with the first. */
+  prefix = 'id-';
   newId(): string {
     this.n += 1;
-    return `id-${String(this.n).padStart(4, '0')}`; // padded: ids must sort in generation order
+    return `${this.prefix}${String(this.n).padStart(4, '0')}`; // padded: ids sort in order
   }
 }
 

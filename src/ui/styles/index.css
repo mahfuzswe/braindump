@@ -2,8 +2,10 @@
 
 /*
  * Design tokens. Good paper and a quiet room: warm ground, ink text, ONE accent.
- * Contrast on paper (WCAG): ink 16.5:1, ink-muted 6.8:1, accent 5.8:1, danger 8.2:1.
- * Dark theme arrives in Phase 6 as a swap of these values.
+ * Light, on paper (WCAG): ink 16.5:1, ink-muted 6.8:1, accent 5.8:1, danger 8.2:1.
+ * Dark, on paper: ink 14.9:1, ink-muted 7.1:1, accent 6.3:1, danger 7.8:1; grade tints ≥ 6.1:1;
+ * accent-ink on accent 6.3:1. The chart line passes the dataviz checks on both grounds.
+ * The dark theme is chosen, not inverted: same hues, own steps.
  */
 @theme {
   --color-paper: #faf8f4;
@@ -54,8 +56,35 @@
   --ease-quiet: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+/* Follows the system setting. A later layer than `theme`, so these win. */
+@layer base {
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-paper: #171513;
+      --color-paper-raised: #211e1b;
+      --color-ink: #ede8df;
+      --color-ink-muted: #a8a196;
+      --color-hairline: #3a3530;
+      --color-accent: #d9825f;
+      --color-accent-strong: #e69a7c;
+      --color-accent-ink: #171513;
+      --color-danger: #f08f80;
+
+      --color-forgot: #c98472;
+      --color-forgot-soft: #3a2621;
+      --color-hazy: #c4a35c;
+      --color-hazy-soft: #352d1c;
+      --color-got: #8fae82;
+      --color-got-soft: #232e20;
+    }
+  }
+}
+
 @layer base {
   html {
+    color-scheme: light dark;
+    /* Reserve the scrollbar's width, so the centred column does not jump when a page grows. */
+    scrollbar-gutter: stable;
     background: var(--color-paper);
     color: var(--color-ink);
     font-family: var(--font-sans);

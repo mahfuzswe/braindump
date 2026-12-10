@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import { isKept } from '../../domain/schedule';
+import { BackupPanel } from './BackupPanel';
 import type { SourceKind } from '../../domain/types';
 import type { LibraryEntry } from '../../application/useCases/getLibrary';
 import { useAsync } from '../hooks/useAsync';
@@ -17,8 +19,37 @@ const KIND_LABEL: Record<SourceKind, string> = {
 };
 
 export function LibraryScreen() {
+  // Bumped after an import: remounting the list re-reads the library.
+  const [version, setVersion] = useState(0);
+  // The panel waits for the first load, so it does not appear at the top and then jump down.
+  // Hidden rather than unmounted, so its message survives the reload after an import.
+  const [settled, setSettled] = useState(false);
+  return (
+    <>
+      <LibraryList
+        key={version}
+        onSettled={() => {
+          setSettled(true);
+        }}
+      />
+      <div hidden={!settled}>
+        <BackupPanel
+          onImported={() => {
+            setVersion((v) => v + 1);
+          }}
+        />
+      </div>
+    </>
+  );
+}
+
+function LibraryList({ onSettled }: { onSettled: () => void }) {
   const { getLibrary } = useUseCases();
   const library = useAsync(getLibrary);
+  const settled = library.status !== 'loading';
+  useEffect(() => {
+    if (settled) onSettled();
+  }, [settled, onSettled]);
 
   if (library.status === 'loading') return <ScreenTitle>Library</ScreenTitle>;
   if (library.status === 'error') {

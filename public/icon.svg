@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Full-bleed ground so the icon also works when masked; the mark stays inside the safe zone. -->
+  <rect width="512" height="512" fill="#9c4a2f"/>
+  <!-- Before: the steep forgetting curve. After: the flattened one reviews leave behind. -->
+  <path d="M128 160 C 168 300, 236 352, 384 362" fill="none" stroke="#faf8f4" stroke-opacity="0.4"
+        stroke-width="18" stroke-linecap="round"/>
+  <path d="M128 160 C 200 196, 296 214, 384 220" fill="none" stroke="#faf8f4"
+        stroke-width="26" stroke-linecap="round"/>
+</svg>

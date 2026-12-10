@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import type { ExportLibrary, ImportLibrary } from '../../application/useCases/backup';
 import type { CaptureSource } from '../../application/useCases/captureSource';
 import type { GetDueQueue } from '../../application/useCases/getDueQueue';
 import type { GetLibrary } from '../../application/useCases/getLibrary';
@@ -12,6 +13,8 @@ export interface UseCases {
   readonly getDueQueue: GetDueQueue;
   readonly getLibrary: GetLibrary;
   readonly getRetentionSeries: GetRetentionSeries;
+  readonly exportLibrary: ExportLibrary;
+  readonly importLibrary: ImportLibrary;
 }
 
 export const UseCasesContext = createContext<UseCases | null>(null);

@@ -1,6 +1,7 @@
 /**
  * The composition root: the one place adapters meet use cases (ADR 0003).
  */
+import { makeExportLibrary, makeImportLibrary } from '../application/useCases/backup';
 import { makeCaptureSource } from '../application/useCases/captureSource';
 import { makeGetDueQueue } from '../application/useCases/getDueQueue';
 import { makeGetLibrary } from '../application/useCases/getLibrary';
@@ -27,6 +28,8 @@ export function createContainer(db: EbbDatabase = new EbbDatabase()) {
     getDueQueue: makeGetDueQueue(deps),
     getLibrary: makeGetLibrary(deps),
     getRetentionSeries: makeGetRetentionSeries(deps),
+    exportLibrary: makeExportLibrary(deps),
+    importLibrary: makeImportLibrary(deps),
   };
 }
 
