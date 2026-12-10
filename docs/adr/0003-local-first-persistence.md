@@ -4,7 +4,9 @@ Date: 2026-12-10
 
 ## Status
 
-Accepted
+Accepted. The forward references below are now done: export and import are
+[0007](0007-json-backup-and-merge-import.md), and the Dexie adapters are exercised by the
+Playwright runs in `e2e/`.
 
 ## Context
 
