@@ -15,7 +15,8 @@ const forbid = (message, patterns) => ({
 
 // Matches any bare/package specifier (react, dexie, @scope/x, node:fs); relative paths pass.
 const anyPackage = { regex: '^[^./]' };
-const layer = (name) => ({ group: [`**/${name}`, `**/${name}/**`] });
+// Case-sensitive on purpose: the `app` layer must not match `ui/App.tsx`.
+const layer = (name) => ({ regex: `(^|/)${name}(/|$)`, caseSensitive: true });
 
 const boundaries = [
   {
@@ -46,9 +47,10 @@ const boundaries = [
   },
   {
     files: ['src/ui/**/*.{ts,tsx}'],
-    rules: forbid('ui/ goes through use cases (via hooks), never storage or adapters.', [
+    rules: forbid('ui/ goes through use cases (via hooks), never storage, adapters or the root.', [
       { regex: '^dexie(/|$)' },
       layer('infrastructure'),
+      layer('app'),
     ]),
   },
 ];
