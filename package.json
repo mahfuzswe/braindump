@@ -11,7 +11,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest",
-    "test:run": "vitest run",
+    "test:run": "vitest run --coverage",
     "verify": "npm run typecheck && npm run lint && npm run test:run && npm run build",
     "prepare": "husky"
   },

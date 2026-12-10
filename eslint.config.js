@@ -53,6 +53,28 @@ const boundaries = [
   },
 ];
 
+// domain/ and application/ never read the wall clock or randomness: `now` is an argument
+// (domain) or comes from the Clock port (application).
+const purity = {
+  files: ['src/domain/**/*.{ts,tsx}', 'src/application/**/*.{ts,tsx}'],
+  rules: {
+    'no-restricted-properties': [
+      'error',
+      { object: 'Date', property: 'now', message: 'Take `now` as an argument.' },
+      { object: 'Math', property: 'random', message: 'Pass ids and randomness in.' },
+      { object: 'crypto', message: 'Pass ids and randomness in.' },
+    ],
+    'no-restricted-syntax': [
+      'error',
+      {
+        selector: "NewExpression[callee.name='Date'][arguments.length=0]",
+        message: '`new Date()` reads the wall clock. Take `now` as an argument.',
+      },
+    ],
+  },
+};
+boundaries.push(purity);
+
 // Tests may use the test runner in any layer, but the layer rules above still apply.
 const testOverrides = [
   {
